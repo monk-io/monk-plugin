@@ -4,6 +4,79 @@ What's new in Monk. 64 releases between May 28 and November 11, 2026, newest fir
 
 ## Unreleased
 
+## v0.2.2, 2026-11-25
+
+- Creating a cluster and deploying to one now work with Monk 4.0.2. The cluster's registry asks for
+  the permissions it needs, and logging in to it no longer fails.
+- The cluster registry now runs the official nginx image instead of the legacy one it used before.
+- A deploy to a cluster now pulls the images it built from the registry it pushed them to, instead
+  of looking for them somewhere else.
+- Updated the dashboard's build tools and libraries to their latest releases.
+- Capsules can now be limited to some branches. Give capsule setup branch patterns such as
+  `capsule/**` and only matching branches get a capsule; a push to any other branch no longer starts
+  a workflow run. The patterns are saved on the project and kept when setup runs again.
+- Tasks that finished, or were cut off by a restart, no longer stay "Running" in the web dashboard's
+  Activity. Their outcome is now sent again if the first attempt failed, and tasks a restart
+  interrupted are reported as failed.
+- Deleting an environment from a workspace that is linked to a project now finds it in that project
+  instead of failing with "not found" after you approved it. Deleting one that does not exist is
+  refused before an approval is asked for.
+- A cluster that runs several environments is now handled as a whole. The dashboard lists all of its
+  environments instead of one, the secrets of each environment stay with that environment, and
+  linking a second environment no longer offers to remove the first one's secrets. To unlink one
+  environment you can now name it; an empty environment name still unlinks a cluster's only one, and
+  asks which when there are several.
+- A cluster that comes back after being off no longer gets its old project written back. If the
+  project had been changed or cleared elsewhere in the meantime, Monk used to restore the one it had
+  saved.
+- The list of a cluster's secrets and the list of its nodes are up to date right after you remove
+  something. After secrets were removed because a cluster or environment moved, or after a node was
+  removed, the old entries could still show for a short while.
+- Taking a cluster out of its project now works. Before, clearing the project was accepted but the
+  platform kept it, and Monk reported success. Monk now asks the platform to remove it, unlinks the
+  cluster's environment first, and says so when the platform still has a project for the cluster.
+- Deleting a cluster no longer reports that it failed when it was in fact being destroyed. Monk
+  could lose track of the cluster partway through, ask the wrong machine whether the cluster was
+  still there, and report the delete as failed while the cluster's machines were already going away.
+  When the outcome can't be confirmed, Monk now says the cluster may be partly or fully destroyed
+  and to check your cloud provider before deleting again.
+- A cluster delete that fails no longer moves the cluster from your organization to your personal
+  account, where the organization could no longer see it.
+- Deleting a cluster no longer ends while its deletion is still running. It could stop early, report
+  the cluster as deleted, and leave its machines running and billing at the cloud provider. It now
+  keeps waiting for as long as the deletion is still making progress.
+- Capsules on a shared cluster no longer run each other's builds: every branch's images are now
+  tagged for that branch, so a branch no longer needs its own image tag in the templates to stay
+  apart from the others. Capsules set up before this need the workflow regenerated.
+- A capsule branch can now use its own value for a secret while the other branches keep the shared
+  one, and go back to the shared value when the branch's value is removed. Capsules set up before
+  this need the workflow regenerated.
+- Long coding sessions in Claude Code no longer lose their connection to Monk. With more than one
+  session open, Monk could sign all of them out after about an hour. A session that was signed out
+  stayed that way even after you signed in again, until you restarted it. Sessions now share one
+  sign-in, and a session that was signed out picks up a new sign-in on its own.
+- Approving a connection late now still works. If you weren't there to approve it, Claude Code keeps
+  waiting for your approval instead of giving up after 2 minutes. A request nobody answered in time
+  shows as timed out in Monk, with a button to ask again, and approving the new request connects the
+  app without it starting over. This also works after you closed the browser tab that was waiting.
+- Capsules now handle secrets whose value spans several lines, such as a GCP service-account key or
+  a private key. Provisioning used to fail at once on a multiline GCP key, and a multiline workload
+  secret was cut apart. Capsules set up before this need the workflow regenerated.
+- A cluster that is in no project, which is what removing a capsule's last environment leaves it as,
+  can be switched to, deleted and forgotten again. Monk used to refuse it as belonging to "No
+  project".
+- The approval for moving a workspace to another project now names the project, not only the
+  organization, so two moves within one organization no longer look the same.
+- When a cluster's project is cleared or changed outside Monk, Monk now follows that instead of
+  keeping the old project.
+- Binding a cluster to a different project no longer offers to create an environment named after the
+  environment it had in the old project. The old environment is unlinked from the cluster first, so
+  the platform accepts the move, and you can name one of the new project to link next. If another
+  environment of the old project still runs on the cluster, the move is refused and nothing changes.
+- Linking an environment to a cluster when it ran on another one now also offers to remove that
+  environment's secrets from the cluster it left. If that cluster can't be reached, Monk asks before
+  going on without removing them, and changes nothing if you decline.
+
 ## v0.2.1, 2026-11-11
 
 - Monk now requires Monk 4.0.1 or newer. If your machine runs Monk 4.0.0, setup and the dashboard

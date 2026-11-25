@@ -1,6 +1,6 @@
 {
   "name": "monk",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Deploy and operate full applications with Monk — cloud infra, SaaS integrations, and containerized workloads — from one chat.",
   "category": "Infrastructure",
   "author": {

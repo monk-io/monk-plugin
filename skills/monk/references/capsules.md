@@ -33,6 +33,21 @@ environment. From then on GitHub Actions drives everything:
 
 `monk.capsule.list` shows each capsule's status and preview URL.
 
+### Only Some Branches
+
+By default every branch except the excluded base branches gets a capsule. To
+limit capsules to some branches, pass `branchInclude` to `monk.capsule.setup`
+with GitHub branch patterns, for example `["capsule/**"]`. Pushes to other
+branches then start no workflow run, and deleting or closing them does
+nothing. The patterns are saved on the project: running setup again without
+`branchInclude` keeps them, and `branchInclude: []` gives every branch a
+capsule again. Use `**` to match branches with `/` below the prefix
+(`capsule/**` matches `capsule/a/b`, while GitHub's `capsule/*` does not start
+runs for it). Only letters, digits, `.`, `_`, `-`, `/` and `*` are allowed;
+leave branches out with `excludeBranches`, not `!` patterns. A capsule that
+already exists for a branch outside the new patterns is not torn down by the
+workflow any more: remove it before narrowing the patterns.
+
 ## What Each Capsule Receives
 
 - **`environment`**: the deploy sets this variable on the `ENTRY` workload to
@@ -43,6 +58,15 @@ environment. From then on GitHub Actions drives everything:
   registry and ingress.
 - **The MANIFEST's secrets**, copied from the GitHub environment into the
   capsule's cluster on every provision.
+- **Its own value of a secret, when it has one.** Every branch gets the shared
+  value unless it is given its own: ask the user for it with
+  `monk.secret.request` (scope `workspace`, name `<NAME>@<environment>`, for
+  example `greeting@feat-search`), then run `monk.capsule.secrets.update` with
+  `mode: "branch"`, `branch`, optionally `secrets` and `redeploy: true`. The
+  other branches keep the shared value. `remove: true` with `secrets` takes the
+  branch back to the shared value. Changing the shared value
+  (`mode: "global"`) does not touch a branch that has its own. Mode `local`
+  writes the cluster's global value, which a branch's own value hides.
 - **A preview URL**: the `entrypoint_url` of a `monkec/endpoints` entity in the
   entry workload's namespace when there is one, otherwise the cluster's node
   domain.
@@ -115,12 +139,12 @@ Review these before running setup:
   same variable can hold a real domain in production or dev. Without it only
   the first branch's web service is reachable: the others' runs succeed and
   report a preview URL that shows the first branch's app. Branches also push
-  their images to the cluster's one registry, so an image tag that does not
-  change between branches (`latest`) makes a node that already has it run the
-  first branch's build for the others. Deploy does not tag per branch yet, so
-  change the tag on the MANIFEST `IMAGE` line and the template's `image` in each
-  branch (for example `app:<branch>`). Workers and APIs reached by internal
-  address need no host, but the same image-tag rule applies.
+  their images to the cluster's one registry, so deploy tags each MANIFEST
+  `IMAGE` per branch (`app:latest` is pushed as `app:latest-<branch>`) and points
+  the templates at it. Nothing to change, as long as a template writes the image
+  out in full (`image: app:latest`); one built from a variable is not rewritten,
+  and deploy warns about it. Workers and APIs reached by internal address need
+  no host.
   Setup warns when the cluster's node domain does not answer for subdomains (a
   node created before the platform did): the generated host will not resolve
   there, so use a new cluster for web previews.
