@@ -4,6 +4,33 @@ What's new in Monk. 64 releases between May 28 and November 11, 2026, newest fir
 
 ## Unreleased
 
+## v0.2.3, 2026-12-02
+
+- The CI/CD workflow Monk sets up now deploys only when a trigger branch is pushed. It used to run
+  on pull requests too, which built images and deployed unmerged code to the cluster using the
+  production secrets. Deploys no longer run at the same time: a push waits for the running deploy,
+  and if several pushes arrive meanwhile only the newest is deployed. Re-run CI/CD setup to update
+  an existing workflow.
+- Tearing down a capsule now reports when the platform refuses to remove its environment or cluster
+  record, instead of ending with "Cleanup completed successfully". The run finishes with an error
+  that lists what is left, the capsule is marked failed, and the next teardown removes the rest.
+- Tearing down a capsule no longer says its GitHub environment was cleaned up when GitHub refused to
+  delete it. The run now warns that the environment, and any secrets set on it, stay until someone
+  with admin access on the repository deletes it. Store a token with admin access as the
+  `MONK_CAPSULE_GITHUB_TOKEN` secret to have the teardown delete it.
+- The hourly capsule schedule now warns when GitHub refuses to start a capsule's start or stop,
+  instead of dropping it silently.
+- CI/CD setup now works with Gitea and Forgejo repositories, on gitea.com, Codeberg and self-hosted
+  instances. Store an access token and the instance URL as the `gitea` credential and Monk writes
+  the workflow to `.gitea/workflows`, with the cluster secrets in the repository's Actions secrets.
+  GitHub setups are unchanged.
+- Capsules (per-branch preview environments) now work on Gitea and Forgejo too. Gitea has no
+  Environments, so the capsule's secrets and variables live in the repository with a suffix on each
+  name, and there are no deployment records or preview links on the pull request. Updating the
+  shared secrets works; secrets for a single branch need GitHub. GitHub capsules are unchanged.
+- The one-line installer no longer spends minutes looking for coding agents and then leaves out
+  OpenAI Codex. With recent Codex versions it now finds Codex and its Monk plugin in seconds.
+
 ## v0.2.2, 2026-11-25
 
 - Creating a cluster and deploying to one now work with Monk 4.0.2. The cluster's registry asks for
