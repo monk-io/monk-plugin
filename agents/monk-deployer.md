@@ -69,17 +69,18 @@ Flow:
 1. `monk.package.search(name)` — confirm the package path. If multiple
    results match, present the top candidates and ask the user which to use.
 2. `monk.package.dump(package_path)` — extract: entry runnable(s),
-   user-provided secrets, whether the package has `requires: cloud/*`
-   (indicates a MANIFEST `PROVIDER` directive is needed).
+   user-provided secrets, and which cloud provider its entities use
+   (`requires: cloud/*` or a `permissions.cloud` ceiling). Each such instance
+   needs `permissions: {cloud: [<provider>]}` and the MANIFEST a
+   `PROVIDER <provider>` line.
 3. If the user said "on \<cloud\>" (e.g. "on DigitalOcean"), that means a
    compute cluster is wanted — create or select it with `monk.cluster.create`
    before proceeding. A `PROVIDER` directive in MANIFEST is separate: it
-   applies only to entity workloads with `requires: cloud/*` and does not
-   need a compute cluster.
+   applies to cloud entity workloads and does not need a compute cluster.
 4. Delegate to `monk-editor` with the marker **"standalone kit deploy, no code
    analysis"** and include: package path, entry runnable(s), user-provided
-   secrets list, provider directive if needed, any variable overrides the user
-   specified.
+   secrets list, cloud providers whose entities need a `permissions.cloud`
+   grant and a `PROVIDER` line, any variable overrides the user specified.
 5. After editor returns, verify MANIFEST and template.yaml exist in the
    workspace root. If `monk.analyzer.diagnose` reports errors, hand the
    diagnostic output back to monk-editor to fix.
@@ -258,3 +259,8 @@ error (e.g. "exec format error"), the deploy's own error message already
 names it as a cross-architecture build failure and points at the fix
 (verify the Podman machine has multi-arch/QEMU emulation enabled) — relay
 that guidance to the user rather than trying to rebuild the image yourself.
+For a cluster deploy, `buildOn: "cluster"` (with `mode: "cluster"`) is the other way out: it uploads
+the build context and builds on the cluster's system peer, so the machine driving the deploy needs
+no Podman or emulation. Offer it when Podman is missing or a cross-build fails; never by default.
+If a build makes the machine slow, lower `buildMemoryGB` / `buildCpus` on the deploy; on a cluster they
+are held to the node's size.

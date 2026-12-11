@@ -4,6 +4,34 @@ What's new in Monk. 64 releases between May 28 and November 11, 2026, newest fir
 
 ## Unreleased
 
+## v0.2.5, 2026-12-11
+
+- Cluster secrets (account, organization, project and environment scope) work again on clusters
+  running Monk 4.0.3, which no longer accepts a secret scope containing `/`. Monk now names each
+  scope as one word, such as `acme:projects:shop:providers`. Secrets you stored under the old
+  `acme/providers` style names are no longer found on clusters running Monk 4.0.3 or later: add them
+  again. A deploy to an older cluster still reads them. Organization, project and environment names
+  can no longer contain `:`, and a saved name that does is shown as "Secrets unavailable" with the
+  reason.
+- A cluster that answers but refuses to list its secrets is now shown as reachable with a "Secrets
+  unavailable" note and the reason, instead of as unreachable.
+
+- A deploy to a cluster can now build its images on the cluster instead of on your machine. Monk
+  uploads each image's build context to the cluster's system node, builds there and pushes to the
+  cluster registry, so you need no Podman and no cross-architecture emulation locally. Ask your
+  coding agent to build on the cluster when Podman is missing or a build fails here. The plan you
+  approve now says where each image will be built.
+- You can now cap how much memory and CPU an image build uses when you deploy, on your machine or on
+  the cluster. A build on the cluster is sized for the node it runs on and held to its size, so it
+  cannot take the memory the registry and your other workloads need. The plan you approve shows the
+  limit.
+- Drop-down menus in the dashboard look the same in Safari, Firefox and Chrome, at any window width.
+  The locked dashboard screen now shows the Monk logo, with room between the text and the sign-in
+  button.
+- Templates your coding agent writes with cloud resources from the Monk catalog (AWS, GCP, Azure,
+  DigitalOcean) now deploy on Monk 4.0.3. The agent grants each resource its cloud provider and adds
+  the provider to the MANIFEST; before, every such resource failed with "may not use cloud".
+
 ## v0.2.3, 2026-12-02
 
 - The CI/CD workflow Monk sets up now deploys only when a trigger branch is pushed. It used to run

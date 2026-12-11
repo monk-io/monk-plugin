@@ -69,7 +69,7 @@ Before deploying:
    - you need to override the picked root with a specific absolute path, or
    - you want to record host/client/plugin-version metadata for telemetry.
      When you do call it, pass the absolute project directory as `workspaceRoot`
-     and include `pluginVersion: "0.2.3"` so telemetry reports the
+     and include `pluginVersion: "0.2.5"` so telemetry reports the
      real plugin version.
      `monk-agent` never falls back to its own working directory.
 4. Confirm auth status with `monk.auth.status` (once the tools are available). If
@@ -339,6 +339,11 @@ open the required approval flow when needed.
   needs, cross-building automatically when the machine driving the deploy
   doesn't match — never add `--platform`/buildx flags or build images
   yourself.
+  When this machine cannot build (no Podman, or a cross-build fails), a cluster deploy can build on the cluster's system peer
+  instead: pass `buildOn: "cluster"` with `mode: "cluster"`.
+  Offer it only then; the default builds on this machine.
+  If a build makes the machine slow, lower `buildMemoryGB` / `buildCpus`; on a cluster they are
+  held to the node's size.
 - It is fine to inspect source files, run application tests, and fix app code.
 - Generated MANIFEST and MonkScript YAML belong to Monk. Read them for context;
   coordinate changes through Monk tooling. In Claude Code, use the
@@ -498,6 +503,39 @@ Secrets have three distinct roles:
 - Permission is explicit. Any runnable or entity that reads a secret must allow
   that secret through `permitted-secrets` or the package-specific equivalent.
   Add permissions only for the secret references that component actually needs.
+
+## Cloud entities (AWS, GCP, Azure, DigitalOcean, Hetzner)
+
+Every instance of a catalog cloud entity (`aws-s3/s3-bucket`,
+`aws-cloudfront/origin-access-control`, `gcp-*`, `azure-*`,
+`digitalocean-*`, ...) needs two things in the user's own files, added without
+being asked:
+
+1. The instance grants itself the provider through `permissions.cloud`, a list
+   of provider names (`aws`, `gcp`, `azure`, `digitalocean`, `hetzner`):
+
+   ```yaml
+   web-oac:
+     defines: aws-cloudfront/origin-access-control
+     permissions:
+       cloud: [aws]
+   ```
+
+   A type's own `permissions` is only a ceiling and never grants anything, and
+   `defines:` does not copy fields from the type, so put the line on every
+   instance (or on an `inherits:` base template the instances share). Without
+   it the entity fails at its first cloud call with `... may not use cloud
+   "aws": ...'s grant does not give it; the grant is made when the entity is
+   run, from permissions.cloud`.
+2. The MANIFEST has a `PROVIDER <name>` line for each provider those instances
+   use, e.g. `PROVIDER aws`. Monk infers providers only from
+   `requires: [cloud/*]` in the user's own templates, which catalog instances
+   don't have. Without the line the deploy reports "MANIFEST declares no cloud
+   providers and templates require none" and then fails with "unable to find
+   credentials for given cloud provider".
+
+Entity-only cloud stacks need no compute cluster; the stored provider
+credentials are attached to the local daemon at deploy time.
 
 When planning credentials, derive the minimal request list from the verified
 package plan and current secret status. Cloud-provider credentials for

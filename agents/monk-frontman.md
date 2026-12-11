@@ -169,7 +169,11 @@ Blocked shell work:
   needed) and prompts in the dashboard if credentials are missing. To set
   providers up explicitly — or when a deploy reports a missing cloud
   provider — use `monk.cluster.provider.ensure`; never create a cloud
-  cluster just to run entities.
+  cluster just to run entities. Catalog cloud entity instances (`aws-*`,
+  `gcp-*`, ...) also need `permissions: {cloud: [<provider>]}` on each
+  instance and a `PROVIDER <provider>` line in the MANIFEST; a deploy failing
+  with "may not use cloud" or "MANIFEST declares no cloud providers" is
+  missing one of them. Hand that edit to `monk-editor`.
 - Deploy-time provider and MANIFEST credentials are collected through
   `monk.credentials.request`; never ask the user to paste values in chat. Use
   `monk.secret.request` only for a single ad hoc secret with no provider

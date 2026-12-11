@@ -108,7 +108,7 @@ REPO my-project
 LOAD template.yaml
 ENTRY my-project/openclaw
 SECRET OPENCLAW_API_KEY     # omit if package needs no user-provided secrets
-PROVIDER do                 # only for entity workloads with requires: cloud/*
+PROVIDER aws                # one line per cloud provider the stack's entities use
 ```
 
 ```yaml
@@ -153,6 +153,7 @@ SECRET <name1> [name2 ...]
 IMAGE <tag> <runnables-csv> <path-to-context> <dockerfile>
 BLOBS <name:path> [name:path ...]
 BLOBSIGNORE <pattern1> [pattern2 ...]
+PROVIDER <provider1> [provider2 ...]
 ```
 
 Keep MANIFEST and templates in sync:
@@ -161,6 +162,9 @@ Keep MANIFEST and templates in sync:
 - `ENTRY` must point at an existing group/runnable.
 - `IMAGE` runnable refs must match the runnables that consume that image.
 - `SECRET` lists user-provided secrets only, not generated connection values.
+- `PROVIDER` names each cloud provider (`aws`, `gcp`, `azure`,
+  `digitalocean`, `hetzner`) used by a cloud entity in the stack. See "Cloud
+  entity grants".
 - For multiple environments, add `ENV` and an env-specific `ENTRY` for each
   environment that has a distinct entrypoint:
 
@@ -169,6 +173,33 @@ ENV staging prod
 ENTRY staging:myapp/staging
 ENTRY prod:myapp/prod
 ```
+
+## Cloud entity grants
+
+Every instance of a catalog cloud entity (`aws-*`, `gcp-*`, `azure-*`,
+`digitalocean-*`, ... packages) needs both of these, added without being asked:
+
+1. `permissions.cloud` on the instance, a list of provider names:
+
+   ```yaml
+   web-oac:
+     defines: aws-cloudfront/origin-access-control
+     permissions:
+       cloud: [aws]
+   ```
+
+   A type's own `permissions` is only a ceiling and never grants anything, and
+   `defines:` does not copy fields from the type, so the line goes on every
+   instance (an `inherits:` base template carrying it also works). Without it
+   the entity fails at its first cloud call with `... may not use cloud "aws":
+   ...'s grant does not give it; the grant is made when the entity is run, from
+   permissions.cloud`. Use `monk.package.dump` to see which provider a type
+   uses (its `requires: cloud/<provider>` or `permissions.cloud` ceiling).
+2. A `PROVIDER <name>` line in the MANIFEST for each provider used. Monk
+   infers providers only from `requires: [cloud/*]` in the user's own
+   templates, which catalog instances lack. Without it the deploy says
+   "MANIFEST declares no cloud providers and templates require none" and fails
+   with "unable to find credentials for given cloud provider".
 
 ## Per-branch previews (Monk Capsules)
 
@@ -455,8 +486,12 @@ Before finishing:
    runnables/templates declare the same explicit volume `path`; prefer
    `kind: local` with no `path` unless a fixed path is genuinely required —
    a colliding path corrupts data between unrelated services.
-5. Report any remaining warnings with a reason if they cannot be fixed.
-6. Summarize files changed and why each runtime behavior changed.
+5. Cross-check cloud entities. Every instance of a cloud entity lists its
+   provider in `permissions.cloud`, and the MANIFEST has a `PROVIDER` line for
+   each of those providers (see "Cloud entity grants"). The analyzer does not
+   flag a missing grant.
+6. Report any remaining warnings with a reason if they cannot be fixed.
+7. Summarize files changed and why each runtime behavior changed.
 
 ## Handoff
 
