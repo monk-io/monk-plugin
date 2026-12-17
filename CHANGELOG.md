@@ -4,6 +4,23 @@ What's new in Monk. 64 releases between May 28 and November 11, 2026, newest fir
 
 ## Unreleased
 
+## v0.2.6, 2026-12-17
+
+- When an image build on the cluster fails because it could not reach a host, the error now explains
+  that cluster builds cannot reach private networks or hosts that only your private DNS knows, such
+  as an internal package repository, and suggests building on your machine instead.
+- When Monk's service asks for slower requests, Monk waits a moment and tries again for lookups, and
+  otherwise says to wait a few seconds. It no longer asks you to sign in again.
+- Deploys no longer slow down, or run out of memory on a small machine, as your history of past
+  deploys and other operations grows. Monk now stores each operation's log on its own, keeps the
+  most recent 1000 operations, trims the logs of older ones, and does this to an existing oversized
+  history the first time it starts after you upgrade. A long image pull also adds far fewer lines to
+  the history. Past approvals, credential and secret requests, and cluster operation records are
+  also capped, keeping the most recent ones. A past-deploys history too large to read safely is set
+  aside at startup instead of stopping Monk from starting. A failed build now reports the start and
+  the end of its output instead of the whole log, so a noisy failure no longer floods your coding
+  agent's context.
+
 ## v0.2.5, 2026-12-11
 
 - Cluster secrets (account, organization, project and environment scope) work again on clusters
