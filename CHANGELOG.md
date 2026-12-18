@@ -4,6 +4,28 @@ What's new in Monk. 64 releases between May 28 and November 11, 2026, newest fir
 
 ## Unreleased
 
+## v0.2.7, 2026-12-18
+
+- Building an image on the cluster now understands `!` lines in your `.dockerignore`, so a project
+  that ignores a folder and keeps a few files from it deploys instead of failing at the plan step.
+  Ignore rules follow Docker's: the last matching line wins. An image can also have an ignore file
+  of its own, named like its Dockerfile with `.dockerignore` added (`Dockerfile.dockerignore`),
+  which is used instead of the shared one. A build context that cannot be sent, such as an ignore
+  file with a broken line, is now reported before anything is staged on the cluster.
+- On Windows, Monk's install check now reports whether Podman is installed in the WSL distro where
+  Monk runs, which is where your images build. A coding agent no longer takes Podman missing from
+  Windows itself to mean your machine can't build, and no longer builds on the cluster because of
+  it. A deploy plan that builds on the cluster also says when your machine could have built the
+  images instead.
+- On Linux, installing Monk 4.0.3 or newer again ends by saying that you need to log in again (or
+  run `su - $USER`) before Monk can be used, instead of waiting a minute and a half for a runtime
+  that "is starting". Monk 4.0.3 hides its files from users who haven't logged in again since the
+  install, which also hid the running runtime from the install check.
+- Building on the cluster now accepts a build context of up to 8 GiB, where it stopped at 380 MiB.
+  Monk sends the context to the cluster as it reads your files, so it no longer holds the whole
+  context in memory, and a large context no longer makes the Monk service stop partway through the
+  upload.
+
 ## v0.2.6, 2026-12-17
 
 - When an image build on the cluster fails because it could not reach a host, the error now explains

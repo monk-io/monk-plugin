@@ -261,6 +261,9 @@ names it as a cross-architecture build failure and points at the fix
 that guidance to the user rather than trying to rebuild the image yourself.
 For a cluster deploy, `buildOn: "cluster"` (with `mode: "cluster"`) is the other way out: it uploads
 the build context and builds on the cluster's system peer, so the machine driving the deploy needs
-no Podman or emulation. Offer it when Podman is missing or a cross-build fails; never by default.
+no Podman or emulation. Offer it only when `monk.install.status` reports Podman missing, or a local
+build or cross-build has failed; never by default, and never from your own shell check. On Windows,
+images build with Podman inside the Monk WSL distro (usually `Ubuntu-Monk`), so `podman` missing
+from the Windows PATH is normal and doesn't mean this machine can't build.
 If a build makes the machine slow, lower `buildMemoryGB` / `buildCpus` on the deploy; on a cluster they
 are held to the node's size.

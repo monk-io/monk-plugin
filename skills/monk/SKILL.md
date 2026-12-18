@@ -69,7 +69,7 @@ Before deploying:
    - you need to override the picked root with a specific absolute path, or
    - you want to record host/client/plugin-version metadata for telemetry.
      When you do call it, pass the absolute project directory as `workspaceRoot`
-     and include `pluginVersion: "0.2.6"` so telemetry reports the
+     and include `pluginVersion: "0.2.7"` so telemetry reports the
      real plugin version.
      `monk-agent` never falls back to its own working directory.
 4. Confirm auth status with `monk.auth.status` (once the tools are available). If
@@ -339,9 +339,12 @@ open the required approval flow when needed.
   needs, cross-building automatically when the machine driving the deploy
   doesn't match — never add `--platform`/buildx flags or build images
   yourself.
-  When this machine cannot build (no Podman, or a cross-build fails), a cluster deploy can build on the cluster's system peer
-  instead: pass `buildOn: "cluster"` with `mode: "cluster"`.
-  Offer it only then; the default builds on this machine.
+  The default builds on this machine. A cluster deploy can build on the cluster's system peer
+  instead (pass `buildOn: "cluster"` with `mode: "cluster"`), but offer it only when
+  `monk.install.status` reports Podman missing, or a local build or cross-build has failed.
+  Don't decide from your own shell check: on Windows, images build with Podman inside the
+  Monk WSL distro (usually `Ubuntu-Monk`), so `podman` missing from the Windows PATH is
+  normal and doesn't mean this machine can't build.
   If a build makes the machine slow, lower `buildMemoryGB` / `buildCpus`; on a cluster they are
   held to the node's size.
 - It is fine to inspect source files, run application tests, and fix app code.

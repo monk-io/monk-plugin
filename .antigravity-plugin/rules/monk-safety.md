@@ -6,9 +6,12 @@ Do not run `monk`, cloud CLIs, Terraform, Kubernetes, Docker, or Podman to bypas
 runtime state. The `block-monk` hook enforces this for shell commands — respect it for all execution
 paths. This includes image builds: deploy already builds each image for whatever architecture(s) the
 target cluster needs, cross-building automatically when the machine driving the deploy doesn't match
-— never add `--platform`/buildx flags or build images yourself. When this machine cannot build (no
-Podman, or a cross-build fails), a cluster deploy can build on the cluster's system peer instead:
-pass `buildOn: "cluster"` with `mode: "cluster"`. Offer it only then.
+— never add `--platform`/buildx flags or build images yourself. The default builds on this machine.
+A cluster deploy can build on the cluster's system peer instead (pass `buildOn: "cluster"` with
+`mode: "cluster"`), but offer it only when `monk.install.status` reports Podman missing, or a local
+build or cross-build has failed. Don't decide from your own shell check: on Windows, images build
+with Podman inside the Monk WSL distro (usually `Ubuntu-Monk`), so `podman` missing from the Windows
+PATH is normal and doesn't mean this machine can't build.
 
 ## Approvals
 
